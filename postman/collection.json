@@ -1,0 +1,523 @@
+{
+  "info": {
+    "name": "Câu 2 — VeloDrive — API Gateway",
+    "description": "Mở môi trường Cau2 Gateway. Các API nghiệp vụ đi qua cổng 8088; các yêu cầu health của dịch vụ ở thư mục 01 vẫn kiểm tra trực tiếp. Thư mục 05 cần dừng/khởi động Provider bằng Docker Compose.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{token}}",
+        "type": "string"
+      }
+    ]
+  },
+  "item": [
+    {
+      "name": "00 API Gateway",
+      "item": [
+        {
+          "name": "Trạng thái Gateway",
+          "request": {
+            "method": "GET",
+            "url": "{{gatewayUrl}}/actuator/health",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Gateway hoạt động\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Có thông tin Gateway\", () => pm.expect(pm.response.headers.get(\"X-Gateway-Instance\")).to.be.a(\"string\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Danh mục xe qua Gateway",
+          "request": {
+            "method": "GET",
+            "url": "{{gatewayUrl}}/api/car-catalog",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Định tuyến thành công\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "01 Health và Registry",
+      "item": [
+        {
+          "name": "Health Eureka",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{eurekaUrl}}/actuator/health",
+            "description": "",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
+                  "pm.test(\"UP\",()=>pm.expect(pm.response.json().status).to.eql(\"UP\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Health Auth",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "http://localhost:8082/actuator/health",
+            "description": "",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
+                  "pm.test(\"UP\",()=>pm.expect(pm.response.json().status).to.eql(\"UP\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Health CarManage",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "http://localhost:8080/actuator/health",
+            "description": "",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
+                  "pm.test(\"UP\",()=>pm.expect(pm.response.json().status).to.eql(\"UP\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Health Rental",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "http://localhost:8081/actuator/health",
+            "description": "",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
+                  "pm.test(\"UP\",()=>pm.expect(pm.response.json().status).to.eql(\"UP\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Eureka apps",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{eurekaUrl}}/eureka/apps",
+            "description": "",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
+                  "const apps=pm.response.json().applications.application; const list=Array.isArray(apps)?apps:[apps];",
+                  "[\"AUTH-SERVICE\",\"CARMANAGE-SERVICE\",\"RENTAL-SERVICE\"].forEach(n=>pm.test(n+\" registered\",()=>pm.expect(list.some(a=>a.name===n)).to.eql(true)));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "02 Đăng nhập và chọn xe",
+      "item": [
+        {
+          "name": "Login Customer",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{authUrl}}/api/auth/login",
+            "description": "Nhập username/password Customer vào environment local; không đưa token/password vào video.",
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"username\":\"{{username}}\",\"password\":\"{{password}}\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
+                  "if(pm.response.code===200){ const data=pm.response.json(); pm.test(\"Customer role\",()=>pm.expect(data.user.role).to.eql(\"CUSTOMER\")); pm.environment.set(\"token\",data.accessToken); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Danh sách xe cho Customer",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{carUrl}}/api/cars",
+            "description": "Chọn xe được Owner đăng thật. Nếu rỗng, tạo xe bằng Owner trước. Có thể thay carId theo ID muốn trình diễn."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
+                  "const cars=pm.response.json(); const c=Array.isArray(cars)?cars.find(x=>x.published && x.status===\"AVAILABLE\"):null;",
+                  "pm.test(\"Có xe published AVAILABLE\",()=>pm.expect(c).to.exist);",
+                  "if(c){pm.environment.set(\"carId\",c.id);pm.environment.set(\"pricePerDay\",c.pricePerDay);}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Chi tiết xe trước hoặc sau restart",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{carUrl}}/api/cars/{{carId}}",
+            "description": "Lưu response trước/sau; đối chiếu ID, tên, giá, trạng thái và địa điểm. Không dùng ảnh lộ địa chỉ riêng."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
+                  "if(pm.response.code===200){pm.environment.set(\"pricePerDay\",pm.response.json().pricePerDay);}"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "03 Báo giá thành công",
+      "item": [
+        {
+          "name": "Báo giá thành công",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{rentalUrl}}/api/rentals/quote/{{carId}}?days={{days}}",
+            "description": "Xem Headers ở khung response phía dưới để thấy X-CarManage-Instance. Đây là báo giá theo ngày, chưa tạo Booking."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
+                  "if(pm.response.code===200){const q=pm.response.json();",
+                  "pm.test(\"Giá x số ngày\",()=>pm.expect(Number(q.totalPrice)).to.eql(Number(pm.environment.get(\"pricePerDay\"))*Number(pm.environment.get(\"days\"))));",
+                  "pm.test(\"Đúng xe\",()=>pm.expect(String(q.carId)).to.eql(String(pm.environment.get(\"carId\"))));",
+                  "pm.test(\"VND\",()=>pm.expect(q.currency).to.eql(\"VND\"));",
+                  "pm.test(\"Có instance Provider\",()=>pm.expect(pm.response.headers.get(\"X-CarManage-Instance\")).to.be.a(\"string\").and.not.empty);}",
+                  "pm.test(\"Đã đi qua API Gateway\", () => pm.expect(pm.response.headers.get(\"X-Gateway-Instance\")).to.be.a(\"string\"));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "04 Đầu vào và lỗi 404",
+      "item": [
+        {
+          "name": "days bằng 0",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{rentalUrl}}/api/rentals/quote/{{carId}}?days=0",
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 400\",()=>pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Kiểm tra ID không tồn tại tại Provider",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{carUrl}}/api/cars/{{missingCarId}}",
+            "description": "Phải 404 trước khi dùng ID cho case tiếp theo; nếu có bản ghi, chọn số khác."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Provider HTTP 404\",()=>pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Provider không có xe",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{rentalUrl}}/api/rentals/quote/{{missingCarId}}?days={{days}}",
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Consumer HTTP 404\",()=>pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Thiếu JWT",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{rentalUrl}}/api/rentals/quote/{{carId}}?days={{days}}",
+            "description": "",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 401\",()=>pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "05 Chạy thủ công khi Provider dừng",
+      "description": "Chỉ chạy sau docker compose --profile balance stop carmanage-service carmanage-replica. Không Run cả collection mù quáng.",
+      "item": [
+        {
+          "name": "Provider dừng",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{rentalUrl}}/api/rentals/quote/{{carId}}?days={{days}}",
+            "description": "Thường 503; lưu mã thực nhận. Sau đó start CarManage, chờ health/discovery và gửi lại báo giá thành công."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Lỗi upstream, không có báo giá 200\",()=>pm.expect([502,503,504]).to.include(pm.response.code));",
+                  "console.log(\"Observed upstream failure HTTP\",pm.response.code);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Rental health khi Provider dừng",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "http://localhost:8081/actuator/health",
+            "description": "",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
