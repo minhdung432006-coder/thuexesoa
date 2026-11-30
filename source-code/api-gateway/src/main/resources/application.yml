@@ -1,0 +1,70 @@
+server:
+  port: ${SERVER_PORT:8088}
+  shutdown: graceful
+spring:
+  application:
+    name: api-gateway
+  main:
+    web-application-type: reactive
+  lifecycle:
+    timeout-per-shutdown-phase: 10s
+  cloud:
+    loadbalancer:
+      cache:
+        enabled: false
+      retry:
+        enabled: false
+    gateway:
+      server:
+        webflux:
+          default-filters:
+            - DedupeResponseHeader=Access-Control-Allow-Origin Access-Control-Allow-Credentials, RETAIN_FIRST
+          httpclient:
+            connect-timeout: 2000
+            response-timeout: 10s
+          routes:
+            - id: accounts
+              uri: lb://auth-service
+              predicates:
+                - Path=/api/auth/**,/api/admin/**
+            - id: rentals
+              uri: lb://rental-service
+              predicates:
+                - Path=/api/rentals/**,/api/availability,/api/quotes,/api/bookings/**,/api/owner/**
+            - id: cars
+              uri: lb://carmanage-service
+              predicates:
+                - Path=/api/cars/**,/api/car-catalog,/api/car-media,/api/locations/**,/media/**
+            - id: website
+              uri: lb://carmanage-service
+              predicates:
+                - Path=/,/index.html,/dashboard.html,/css/**,/js/**,/images/**,/favicon.ico
+eureka:
+  client:
+    service-url:
+      defaultZone: ${EUREKA_URL:http://localhost:8761/eureka/}
+    registry-fetch-interval-seconds: 5
+    healthcheck:
+      enabled: true
+  instance:
+    hostname: ${SERVICE_HOST:localhost}
+    prefer-ip-address: false
+    instance-id: ${INSTANCE_ID:api-gateway-8088}
+    health-check-url-path: /actuator/health
+    status-page-url-path: /actuator/info
+    lease-renewal-interval-in-seconds: 5
+    lease-expiration-duration-in-seconds: 15
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      show-details: never
+      probes:
+        enabled: true
+app:
+  jwt:
+    issuer: ${JWT_ISSUER:https://ptpmhdv.local/auth}
+    public-key-location: ${JWT_PUBLIC_KEY_LOCATION:file:../.local/keys/public-key.pem}
